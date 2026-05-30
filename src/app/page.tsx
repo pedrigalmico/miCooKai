@@ -1,65 +1,60 @@
-import Image from "next/image";
+import FeedCard from '@/components/FeedCard';
+import { MOCK_RECIPES } from '@/lib/mock-data';
 
-export default function Home() {
+export const dynamic = 'force-dynamic';
+
+export default async function FeedPage() {
+  let recipes: Record<string, unknown>[] = [];
+
+  try {
+    const { getAdminDb } = await import('@/lib/firebase-admin');
+    const snapshot = await getAdminDb()
+      .collection('recipe_feed')
+      .orderBy('match_score', 'desc')
+      .orderBy('pulled_at', 'desc')
+      .get();
+
+    recipes = snapshot.docs.map((doc) => ({
+      id: doc.id,
+      ...doc.data(),
+    }));
+  } catch {
+    // Firebase not configured — use mock data
+    recipes = MOCK_RECIPES;
+  }
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <main className="max-w-md mx-auto px-4 pb-24">
+      {/* Header */}
+      <div className="sticky top-0 bg-[#0A0A12]/90 backdrop-blur-sm pt-12 pb-4 flex items-end justify-between border-b border-[#1A1A2E] mb-4 z-40">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-[#E8E8F0]">miCooKai</h1>
+          <p className="text-xs text-[#555] mt-0.5">
+            {recipes.length} recipes ready to cook
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+        <span className="text-[10px] bg-green-500/10 text-green-400 px-2 py-1 rounded-full font-medium">
+          Fresh pull
+        </span>
+      </div>
+
+      {/* Feed */}
+      <div className="space-y-4">
+        {recipes.map((recipe) => (
+          <FeedCard
+            key={recipe.id as string}
+            recipe={{
+              id: recipe.id as string,
+              spoonacular_id: recipe.spoonacular_id as number,
+              title: recipe.title as string,
+              image_url: recipe.image_url as string,
+              match_score: recipe.match_score as number,
+              ready_in_minutes: recipe.ready_in_minutes as number | undefined,
+              cuisine: recipe.cuisine as string | undefined,
+            }}
+          />
+        ))}
+      </div>
+    </main>
   );
 }
